@@ -19,12 +19,24 @@ if (typeof MutationObserver !== 'undefined') {
     }
 }
 
-// Sweatshirts are offered in M, L, XL, 2XL (measurements in inches)
+// Size maps (measurements in inches)
 const sweatshirtSizeMap = {
     'M': 'M (Chest-39, Length-28)',
     'L': 'L (Chest-41, Length-29)',
     'XL': 'XL (Chest-43, Length-30)',
     '2XL': '2XL (Chest-45, Length-31)'
+};
+const hoodieSizeMap = {
+    'M': 'M (Chest-42, Length-27, Sleeve-22)',
+    'L': 'L (Chest-44, Length-28, Sleeve-22.5)',
+    'XL': 'XL (Chest-46, Length-29, Sleeve-23)',
+    'XXL': 'XXL (Chest-48, Length-30, Sleeve-23.5)'
+};
+const dropShoulderSizeMap = {
+    'M': 'M (Chest-40.5, Length-28)',
+    'L': 'L (Chest-42.5, Length-29)',
+    'XL': 'XL (Chest-44.5, Length-30)',
+    'XXL': 'XXL (Chest-46.5, Length-31)'
 };
 const jerseyPoloSizeMap = {
     'M': 'M (Chest-38, Length-27)',
@@ -37,6 +49,14 @@ function isSweatshirtTitle(title) {
     const t = (title || '').toLowerCase();
     return t.includes('sweatshirt') || t.includes('quarter-zip');
 }
+function isHoodieTitle(title) {
+    const t = (title || '').toLowerCase();
+    return t.includes('hoodie');
+}
+function isDropShoulderTitle(title) {
+    const t = (title || '').toLowerCase();
+    return t.includes('drop shoulder') || t.includes('drop-shoulder');
+}
 function isPoloTitle(title) {
     const t = (title || '').toLowerCase();
     return t.includes('exclusive polo');
@@ -46,7 +66,13 @@ function isJacketTitle(title) {
     return t.includes('jacket');
 }
 function isJerseyTitle(title) {
-    return !isSweatshirtTitle(title) && !isPoloTitle(title) && !isJacketTitle(title);
+    return !isSweatshirtTitle(title) && !isHoodieTitle(title) && !isDropShoulderTitle(title) && !isPoloTitle(title) && !isJacketTitle(title);
+}
+function getSizeMapForTitle(title) {
+    if (isSweatshirtTitle(title)) return sweatshirtSizeMap;
+    if (isHoodieTitle(title)) return hoodieSizeMap;
+    if (isDropShoulderTitle(title)) return dropShoulderSizeMap;
+    return jerseyPoloSizeMap;
 }
 
 // Toast Notification System
@@ -217,8 +243,10 @@ document.addEventListener('DOMContentLoaded', () => {
             'assets/sust-blue.webp',
             'assets/sustverse-red.webp',
             'assets/sustverse-grey.webp',
-            'assets/sust-polo-black.webp',
-            'assets/sust-sweatshirt-coffee.webp'
+            'assets/sust-polo-black.webp?v=2',
+            'assets/sust-sweatshirt-coffee.webp',
+            'assets/sust-zipper-hoodie.webp',
+            'assets/sust-drop-shoulder.webp'
         ];
         let currentSlide = 0;
 
@@ -272,9 +300,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         item.image = item.image.replace(/\.png$/, '.webp');
                     }
                     if (isSweatshirtTitle(item.title)) {
-                        item.price = 630;
+                        item.price = 570;
                     } else if (isPoloTitle(item.title)) {
-                        item.price = 550;
+                        item.price = 480;
+                    } else if (isHoodieTitle(item.title)) {
+                        item.price = 749;
+                    } else if (isDropShoulderTitle(item.title)) {
+                        item.price = 420;
                     } else if (isJerseyTitle(item.title)) {
                         item.price = item.tShirtType === 'Polo Collar + full sleeve' ? 530 : 499;
                     }
@@ -410,18 +442,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         cart.forEach((item, index) => {
             const isSweatshirt = isSweatshirtTitle(item.title);
+            const isHoodie = isHoodieTitle(item.title);
+            const isDropShoulder = isDropShoulderTitle(item.title);
             const isPolo = isPoloTitle(item.title);
             const isJacket = isJacketTitle(item.title);
 
-            // Ensure Jersey price reflects Polo Collar + full sleeve (530) vs others (499)
-            if (!isSweatshirt && !isPolo && !isJacket) {
+            // Ensure current catalog prices are always accurate
+            if (isSweatshirt) {
+                item.price = 570;
+            } else if (isPolo) {
+                item.price = 480;
+            } else if (isHoodie) {
+                item.price = 749;
+            } else if (isDropShoulder) {
+                item.price = 420;
+            } else if (!isJacket) {
                 item.price = item.tShirtType === 'Polo Collar + full sleeve' ? 530 : 499;
             }
 
             const effectivePrice = item.price;
             subtotal += effectivePrice * item.quantity;
             const tShirtType = item.tShirtType || 'Not Selected';
-            const sizeMap = isSweatshirt ? sweatshirtSizeMap : jerseyPoloSizeMap;
+            const sizeMap = getSizeMapForTitle(item.title);
             const detailedSize = sizeMap[item.size] || item.size;
             orderDetailsStr += `${item.title} (${tShirtType}, Size: ${detailedSize}) x${item.quantity} - ৳${effectivePrice * item.quantity}
 `;
@@ -437,12 +479,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     <option value="">Style</option>
                     <option value="High Neck Quarter-Zip" ${(item.tShirtType === 'High Neck Quarter-Zip' || item.tShirtType === 'Quarter-Zip Pullover') ? 'selected' : ''}>High Neck Quarter-Zip</option>
                 `;
-            } else if (isJacket) {
+            } else if (isHoodie) {
                 typeOptionsHtml = `
                     <option value="">Style</option>
-                    <option value="Fleece Winter Edition" ${item.tShirtType === 'Fleece Winter Edition' ? 'selected' : ''}>Fleece Winter</option>
-                    <option value="Bonded Windproof Edition" ${item.tShirtType === 'Bonded Windproof Edition' ? 'selected' : ''}>Bonded Windproof</option>
-                    <option value="Thermal Winter Edition" ${item.tShirtType === 'Thermal Winter Edition' ? 'selected' : ''}>Thermal Winter</option>
+                    <option value="Full-Zip Hoodie (Drop-Shoulder)" ${item.tShirtType === 'Full-Zip Hoodie (Drop-Shoulder)' ? 'selected' : ''}>Full-Zip Hoodie</option>
+                `;
+            } else if (isDropShoulder) {
+                typeOptionsHtml = `
+                    <option value="">Type</option>
+                    <option value="Drop-Shoulder T-Shirt" ${item.tShirtType === 'Drop-Shoulder T-Shirt' ? 'selected' : ''}>Drop-Shoulder T-Shirt</option>
                 `;
             } else {
                 typeOptionsHtml = `
@@ -454,6 +499,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }
 
+            const sizeOptionsHtml = Object.entries(sizeMap)
+                .map(([key, label]) => `<option value="${key}" ${item.size === key ? 'selected' : ''}>${label}</option>`)
+                .join('');
+
             const itemEl = document.createElement('div');
             itemEl.className = 'cart-item';
 
@@ -464,18 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="cart-item-options" style="display:flex; gap:0.5rem; margin-top:0.25rem;">
                         <select class="cart-size-select" data-index="${index}" style="padding:0.25rem; font-size:0.8rem; border-radius:4px; border:1px solid var(--border-color); width:48%; background:white; cursor:pointer; outline:none; ${(item.size === '' && document.getElementById('checkout-form').classList.contains('submitted')) ? 'border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626;' : ''}">
                             <option value="">Size</option>
-                            ${isSweatshirt ? `
-                            <option value="M" ${item.size === 'M' ? 'selected' : ''}>${sweatshirtSizeMap['M']}</option>
-                            <option value="L" ${item.size === 'L' ? 'selected' : ''}>${sweatshirtSizeMap['L']}</option>
-                            <option value="XL" ${item.size === 'XL' ? 'selected' : ''}>${sweatshirtSizeMap['XL']}</option>
-                            <option value="2XL" ${item.size === '2XL' ? 'selected' : ''}>${sweatshirtSizeMap['2XL']}</option>
-                            ` : `
-                            <option value="M" ${item.size === 'M' ? 'selected' : ''}>M (Chest-38, Length-27)</option>
-                            <option value="L" ${item.size === 'L' ? 'selected' : ''}>L (Chest-40, Length-28)</option>
-                            <option value="XL" ${item.size === 'XL' ? 'selected' : ''}>XL (Chest-42, Length-29)</option>
-                            <option value="XXL" ${item.size === 'XXL' ? 'selected' : ''}>XXL (Chest-44, Length-30)</option>
-                            <option value="3XL" ${item.size === '3XL' ? 'selected' : ''}>3XL (Chest-46, Length-31)</option>
-                            `}
+                            ${sizeOptionsHtml}
                         </select>
                         <select class="cart-type-select" data-index="${index}" style="padding:0.25rem; font-size:0.8rem; border-radius:4px; border:1px solid var(--border-color); width:48%; background:white; cursor:pointer; outline:none; ${(item.tShirtType === '' && document.getElementById('checkout-form').classList.contains('submitted')) ? 'border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626;' : ''}">
                             ${typeOptionsHtml}
@@ -659,7 +697,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = pill.closest('.product-card');
             if (!card) return;
             const img = card.querySelector('.product-image');
-            const targetSrc = pill.getAttribute('data-img');
+            let targetSrc = pill.getAttribute('data-img');
+            if (!targetSrc) {
+                const idx = parseInt(pill.getAttribute('data-img-index'), 10);
+                const images = (card.getAttribute('data-images') || '').split(',').map(s => s.trim()).filter(Boolean);
+                if (!Number.isNaN(idx) && images[idx]) {
+                    targetSrc = images[idx];
+                }
+            }
             if (img && targetSrc) {
                 img.src = targetSrc;
             }
@@ -872,7 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 waMsg += `\n*Order Summary:*\n`;
                 let imageUrls = [];
                 cart.forEach(item => {
-                    const sizeMap = isSweatshirtTitle(item.title) ? sweatshirtSizeMap : jerseyPoloSizeMap;
+                    const sizeMap = getSizeMapForTitle(item.title);
                     const fullSize = sizeMap[item.size] || item.size || 'N/A';
                     waMsg += `- ${item.title} (${item.tShirtType || 'N/A'}, Size: ${fullSize}) x${item.quantity} (৳${item.price * item.quantity})\n`;
                     if (item.image) {
@@ -1218,7 +1263,16 @@ document.addEventListener('keydown', (e) => {
 // =========================================
 document.addEventListener('DOMContentLoaded', () => {
     function parseGalleryAttr(card, fallbackSrc) {
-        const raw = card ? card.getAttribute('data-gallery') : '';
+        if (!card) return [{ label: 'Photo', src: fallbackSrc }];
+        const dataImages = card.getAttribute('data-images');
+        if (dataImages) {
+            const imgs = dataImages.split(',').map(s => s.trim()).filter(Boolean);
+            const labels = (card.getAttribute('data-image-labels') || '').split(',').map(s => s.trim());
+            if (imgs.length > 0) {
+                return imgs.map((src, i) => ({ label: labels[i] || `Photo ${i + 1}`, src }));
+            }
+        }
+        const raw = card.getAttribute('data-gallery') || '';
         if (!raw) return [{ label: 'Photo', src: fallbackSrc }];
         return raw.split(',').map(pair => {
             const [label, src] = pair.split('|');
@@ -1381,25 +1435,47 @@ document.addEventListener('DOMContentLoaded', () => {
         const galleryItems = parseGalleryAttr(card, currentImg);
 
         const isSweatshirt = productType === 'sweatshirt' || isSweatshirtTitle(title);
+        const isHoodie = productType === 'hoodie' || isHoodieTitle(title);
+        const isDropShoulder = productType === 'dropshoulder' || isDropShoulderTitle(title);
 
-        const sizeTableRows = isSweatshirt
-            ? `
+        let sizeTableHeaders = '<tr><th>Size</th><th>Chest</th><th>Length</th></tr>';
+        let sizeTableRows = '';
+        let sizeChartHeading = 'Jersey & Polo T-Shirt Size Chart (Inches)';
+
+        if (isHoodie) {
+            sizeChartHeading = 'Zipper Hoodie (Drop Shoulder) Size Chart (Inches)';
+            sizeTableHeaders = '<tr><th>Size</th><th>Chest</th><th>Length</th><th>Sleeve</th></tr>';
+            sizeTableRows = `
+                <tr><td>M</td><td>42"</td><td>27"</td><td>22"</td></tr>
+                <tr><td>L</td><td>44"</td><td>28"</td><td>22.5"</td></tr>
+                <tr><td>XL</td><td>46"</td><td>29"</td><td>23"</td></tr>
+                <tr><td>XXL</td><td>48"</td><td>30"</td><td>23.5"</td></tr>
+            `;
+        } else if (isDropShoulder) {
+            sizeChartHeading = 'Drop-Shoulder T-Shirt Size Chart (Inches)';
+            sizeTableRows = `
+                <tr><td>M</td><td>40.5"</td><td>28"</td></tr>
+                <tr><td>L</td><td>42.5"</td><td>29"</td></tr>
+                <tr><td>XL</td><td>44.5"</td><td>30"</td></tr>
+                <tr><td>XXL</td><td>46.5"</td><td>31"</td></tr>
+            `;
+        } else if (isSweatshirt) {
+            sizeChartHeading = 'High Neck Sweatshirt Size Chart (Inches)';
+            sizeTableRows = `
                 <tr><td>M</td><td>39"</td><td>28"</td></tr>
                 <tr><td>L</td><td>41"</td><td>29"</td></tr>
                 <tr><td>XL</td><td>43"</td><td>30"</td></tr>
                 <tr><td>2XL</td><td>45"</td><td>31"</td></tr>
-            `
-            : `
+            `;
+        } else {
+            sizeTableRows = `
                 <tr><td>M</td><td>38"</td><td>27"</td></tr>
                 <tr><td>L</td><td>40"</td><td>28"</td></tr>
                 <tr><td>XL</td><td>42"</td><td>29"</td></tr>
                 <tr><td>XXL</td><td>44"</td><td>30"</td></tr>
                 <tr><td>3XL</td><td>46"</td><td>31"</td></tr>
             `;
-
-        const sizeChartHeading = isSweatshirt
-            ? 'High Neck Sweatshirt Size Chart (Inches)'
-            : 'Jersey & Polo T-Shirt Size Chart (Inches)';
+        }
 
         const modalOverlay = document.createElement('div');
         modalOverlay.className = 'product-details-modal-overlay';
@@ -1423,7 +1499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h3 class="pdm-title">${title}</h3>
                 <div class="pdm-specs">
                     <div class="pdm-spec-row">
-                        <strong>Fabric:</strong>
+                        <strong>Details:</strong>
                         <span>${detailsFabric}</span>
                     </div>
                     <div class="pdm-spec-row">
@@ -1434,7 +1510,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h4 class="pdm-size-title">${sizeChartHeading}</h4>
                 <table class="pdm-size-table">
                     <thead>
-                        <tr><th>Size</th><th>Chest</th><th>Length</th></tr>
+                        ${sizeTableHeaders}
                     </thead>
                     <tbody>
                         ${sizeTableRows}
