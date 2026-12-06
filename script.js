@@ -246,7 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'assets/sust-polo-black.webp?v=2',
             'assets/sust-sweatshirt-coffee.webp',
             'assets/sust-zipper-hoodie.webp',
-            'assets/sust-drop-shoulder.webp'
+            'assets/sust-drop-shoulder.webp?v=2',
+            'assets/sust-drop-shoulder-signature.webp'
         ];
         let currentSlide = 0;
 
@@ -531,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cartItemsContainer.appendChild(itemEl);
         });
 
-        const discountAmount = isOcgCoupon ? Math.round(subtotal * 0.05) : 0;
+        const discountAmount = isOcgCoupon ? Math.round(subtotal * 0.10) : 0;
         const discountedSubtotal = Math.max(0, subtotal - discountAmount);
         const finalTotal = discountedSubtotal + deliveryCharge;
 
@@ -551,7 +552,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (couponMessage) {
             if (isOcgCoupon) {
-                couponMessage.textContent = `Coupon applied! 5% discount (-৳${discountAmount}) added.`;
+                couponMessage.textContent = `Coupon applied! Extra 10% off (-৳${discountAmount}) on offer price.`;
                 couponMessage.className = 'coupon-message success';
                 couponMessage.style.display = 'block';
             } else {
@@ -564,7 +565,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cartTotalPrice.textContent = `৳ ${finalTotal}`;
 
         if (isOcgCoupon && discountAmount > 0) {
-            orderDetailsStr += `\nCoupon Discount (OCG - 5%): -৳${discountAmount}`;
+            orderDetailsStr += `\nCoupon Discount (OCG10 - 10% on Offer Price): -৳${discountAmount}`;
         }
 
         // Add delivery info to order details
@@ -578,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
         orderDetailsInput.value = orderDetailsStr;
         totalAmountInput.value = finalTotal;
         if (hiddenCouponCodeInput) {
-            hiddenCouponCodeInput.value = isOcgCoupon ? 'OCG' : '';
+            hiddenCouponCodeInput.value = isOcgCoupon ? 'OCG10' : '';
         }
 
         // Update advance amount for customization (50% of total including delivery)
@@ -640,12 +641,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // Coupon Logic (OCG -> 5% discount, only when user types and clicks Apply)
+    // Coupon Logic (OCG10 -> extra 10% discount on offer price, only when user types and clicks Apply)
     if (applyCouponBtn && couponInput) {
         couponInput.value = '';
         const handleApplyCoupon = () => {
             const code = couponInput.value.trim().toUpperCase();
-            if (code === 'OCG') {
+            if (code === 'OCG10') {
                 isOcgCoupon = true;
                 updateCart();
             } else if (code === '') {
@@ -936,7 +937,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const totalStr = document.getElementById('cart-total-price').textContent;
                 if (formData.get('coupon_code')) {
-                    waMsg += `\n*Coupon Applied:* ${formData.get('coupon_code')} (5% Discount)\n`;
+                    waMsg += `\n*Coupon Applied:* ${formData.get('coupon_code')} (Extra 10% Discount on Offer Price)\n`;
                 }
                 waMsg += `\n*Total Bill:* ${totalStr}\n`;
 
